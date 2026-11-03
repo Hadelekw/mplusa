@@ -1,4 +1,4 @@
-from .maxplus import *
+from . import geometry, visualize
+from .convention import IDENTITY, ZERO
 from .domain import *
-from . import geometry
-from . import visualize
+from .base import *

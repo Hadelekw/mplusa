@@ -1,16 +1,13 @@
-import numpy as np
-
 import math
-from typing import Any
 from collections.abc import Collection
+from typing import Any
+
+import numpy as np
 
 
 class TropicalNumberMeta(type):
     def __instancecheck__(self, instance: Any, /) -> bool:
-        if isinstance(instance, float|int|np.floating|np.integer):
-            if instance > -math.inf:
-                return True
-        return False
+        return bool(isinstance(instance, float|int|np.floating|np.integer) and instance > -math.inf)
 
 
 class TropicalNumber(metaclass=TropicalNumberMeta):

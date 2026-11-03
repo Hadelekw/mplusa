@@ -1,49 +1,17 @@
+import itertools
+from collections.abc import Callable
+
 import numpy as np
 
-from typing import Callable
-import string
-import itertools
-
-from .convention import *
+from .base import add, modulo, mult, power
+from .convention import (
+    ADD_MATRICES,
+    HARD_EXTREME_COMPARISON,
+    IDENTITY,
+    ZERO,
+    ZERO_COMPARISON,
+)
 from .domain import validate_domain
-from .. import utils
-
-
-def add(*args : float) -> float:
-    """
-    Tropical addition; performs validation and calulcates the extreme value.
-    """
-    validate_domain(args)
-    return ADD(args)
-
-
-def mult(*args : float) -> float:
-    """
-    Tropical multiplication; performs validation and calculates the sum.
-    """
-    validate_domain(args)
-    return MULT(args) if ZERO not in args else ZERO
-
-
-def power(*args : float) -> float:
-    """
-    Tropical exponentiation; performs validation and calculates the product.
-    """
-    validate_domain(args)
-    return POW(args) if ZERO not in args else ZERO
-
-
-def modulo(a : float, t : int) -> float:
-    """
-    Tropical modulo; performs validation and calculates the difference between
-    the argument a and the largest multiply of t lesser than the minuend.
-    """
-    validate_domain([a, t])
-    if a < 0 or t < 0:
-        raise ValueError('The modulo operator is only defined for positive numbers.')
-    if a in [ZERO, IDENTITY] or t in [ZERO, IDENTITY]:
-        return a
-    return a - (a // t) * t
 
 
 def add_matrices(*args : np.ndarray) -> np.ndarray:
@@ -246,8 +214,9 @@ def power_algorithm(A : np.ndarray, x_0 : np.ndarray|None = None, iterations : i
     An implementation of the power algorithm for finding the eigenvalue of a matrix.
     """
     if x_0 is None:
-        x_0 = np.ones((A.shape[1], 1))
-    xs = [x_0]
+        xs = [np.ones((A.shape[1], 1))]
+    else:
+        xs = [x_0]
     for i in range(iterations):
         xs.append(mult_matrices(A, xs[i]))
         for j in range(len(xs) - 1):
@@ -274,10 +243,9 @@ def karp_algorithm(A : np.ndarray) -> float:
     result = ZERO
     for i in range(n):
         for j in range(n):
-            if ZERO_COMPARISON([n, i]) and ZERO_COMPARISON([j, i]):
-                if n != j:
-                    avg = (dp[n, i] - dp[j, i]) / (n - j)
-                    result = add(result, avg)
+            if ZERO_COMPARISON([n, i]) and ZERO_COMPARISON([j, i]) and n != j:
+                avg = (dp[n, i] - dp[j, i]) / (n - j)
+                result = add(result, avg)
     return result
 
 
@@ -321,13 +289,12 @@ def normalize_vector(v : np.ndarray) -> np.ndarray:
     validate_domain(v)
     if len(v.shape) == 1:
         return v - add(*v)
-    elif len(v.shape) == 2:  # check for vertical vectors -- preferred in many calculations
-        if v.shape[1] == 1:
-            return v - add(*v[:, 0])
+    elif len(v.shape) == 2 and v.shape[1] == 1:  # check for vertical vectors -- preferred in many calculations
+        return v - add(*v[:, 0])
     raise ValueError('Not a valid vector.')
 
 
-def eigenvector(A : np.ndarray, func : Callable = power_algorithm, func_kwargs : dict = {}, normalize : bool = True) -> np.ndarray:
+def eigenvector(A : np.ndarray, func : Callable = power_algorithm, normalize : bool = True, **func_kwargs) -> np.ndarray:
     """
     Calculate the eigenvector of a matrix using one of the provided methods.
     """
@@ -344,104 +311,3 @@ def eigenvector(A : np.ndarray, func : Callable = power_algorithm, func_kwargs :
     if normalize:
         return normalize_vector(result)
     return result
-
-
-class MultivariatePolynomial:
-    """
-    An implementation of a tropical polynomial with multiple variables.
-    """
-
-    def __init__(self, coefficients : np.ndarray) -> None:
-        validate_domain(coefficients)
-        self.coefficients = coefficients
-        self.dimensions = len(self.coefficients.shape) + 1
-        self._symbols = string.ascii_lowercase
-
-    def __call__(self, *variables : float) -> float:
-        if len(variables) != self.dimensions - 1:
-            raise ValueError('The amount of variables and coefficients differs.')
-        result = [ZERO]
-        for indices, coefficient in np.ndenumerate(self.coefficients):
-            powers : list[float] = []
-            for variable_index, i in enumerate(indices):
-                powers.append(power(variables[variable_index], i))
-            result.append(mult(coefficient, *powers))
-        result = add(*result)
-        return float(result)
-
-    def __str__(self) -> str:
-        result = ''
-        for indices, coefficient in np.ndenumerate(self.coefficients):
-            if coefficient.is_integer():
-                result += '(' + str(int(coefficient))
-            elif ZERO_COMPARISON(coefficient):
-                result += '(' + str(coefficient)
-            else:
-                result += '(∞'
-            for variable_index, i in enumerate(indices):
-                if i > 1:
-                    result += ' * ' + self._symbols[variable_index] + '^' + str(i)
-                elif i == 1:
-                    result += ' * ' + self._symbols[variable_index]
-            result += ') + '
-        return result[:-3]
-
-    def get_linear_hyperplanes(self) -> list[list[float|int]]:
-        """
-        Returns a list of coefficients of a linear equation for every hyperplane building the polynomial.
-        """
-        result = []
-        for indices, coefficient in np.ndenumerate(self.coefficients):
-            if coefficient == ZERO:
-                continue
-            hyperplane = [float(coefficient)]
-            hyperplane.extend(indices)
-            hyperplane.append(1)  # The coefficient of the last dimension (e.g. Z in 3D)
-            result.append(
-                list(
-                    map(
-                        lambda x: int(x) if x.is_integer() else float(x),
-                        hyperplane
-                    )
-                )
-            )
-        return result
-
-
-class Polynomial(MultivariatePolynomial):
-    """
-    An implementation of a tropical polynomial with a single variable.
-    """
-
-    def __init__(self, *coefficients : float|int) -> None:
-        validate_domain(coefficients)
-        super().__init__(np.array(coefficients))
-
-    def get_line_intersections(self) -> list[list[float|int]]:
-        """
-        Returns a list of intersection points for the lines building the polynomial.
-        """
-        result = []
-        lines = self.get_linear_hyperplanes()  # Hyperplanes are lines in this case
-        for line in lines:  # Change the form of the equation to a + bx from a + bx + cy
-            _ = line.pop()
-        lines = filter(lambda x: len(x) == 2, utils.powerset(lines))
-        for line_1, line_2 in lines:
-            point = [(line_2[0] - line_1[0]) / (line_1[1] - line_2[1])]
-            point.append(line_1[0] + line_1[1] * point[0])
-            result.append(tuple(point))
-        result = list(filter(lambda point: round(point[1], 8) == round(self(point[0]), 8), result))  # Filter out the points not belonging to the polynomial
-        return result
-
-    def get_roots(self) -> tuple[list[float|int], list[int]]:
-        """
-        Returns lists of roots of the polynomial and of their respective ranks (the amount of monomials attaining the value).
-        """
-        result = {}
-        points = self.get_line_intersections()
-        for point in points:
-            if point[0] not in result:
-                result[point[0]] = 1
-            else:
-                result[point[0]] += 1
-        return list(result.keys()), list(result.values())

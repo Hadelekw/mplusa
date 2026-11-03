@@ -1,11 +1,12 @@
-import numpy as np
-
 import math
 from collections.abc import Collection
 
+import numpy as np
+
+from .base import add, mult
 from .convention import ZERO
 from .domain import validate_domain
-from .maxplus import add, mult, add_matrices
+from .matrices import add_matrices
 
 
 def project_point(point : tuple) -> tuple:
@@ -13,7 +14,7 @@ def project_point(point : tuple) -> tuple:
     Projects a tropical point onto R^n.
     """
     validate_domain(point)
-    return tuple((point[i] - point[0] for i in range(1, len(point))))
+    return tuple(point[i] - point[0] for i in range(1, len(point)))
 
 
 def sym_dist(point: tuple, other_point : tuple) -> float:
@@ -56,7 +57,7 @@ def line_segment(start_point : Collection, end_point : Collection, sort=True, un
     y = np.array(end_point)
     result = []
     for i in range(len(x)):
-        if y[i] <= x[i]:
+        if y[i] >= x[i]:
             result.append(add_matrices((y[i] - x[i]) + x, y))
         else:
             result.append(add_matrices((x[i] - y[i]) + y, x))
@@ -197,10 +198,7 @@ class AbstractPolytope:
         for t in T:
             union.extend(t)
         union = list(set(union))
-        if len(union) >= self.dimension:
-            return True
-        else:
-            return False
+        return len(union) >= self.dimension
 
     def get_apices(self) -> list:
         """ Returns an array of apices corresponding to the polynomial-defining half-spaces. """

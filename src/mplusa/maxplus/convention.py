@@ -1,4 +1,5 @@
-from math import prod, inf
+from math import inf, prod
+
 from numpy import maximum
 
 ADD = max
