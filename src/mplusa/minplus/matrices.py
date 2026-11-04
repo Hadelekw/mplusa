@@ -189,6 +189,7 @@ def matrix_rank_tropical(A : np.ndarray) -> int|None:
     """
     A naive approach to calculating a tropical rank of a given matrix.
     """
+    validate_domain(A)
     for r in range(min(A.shape) - 1, 2, -1):
         rows_to_remove = A.shape[0] - r
         columns_to_remove = A.shape[1] - r
@@ -196,7 +197,6 @@ def matrix_rank_tropical(A : np.ndarray) -> int|None:
         columns_permutations = itertools.permutations(range(A.shape[1]), columns_to_remove)
         for rows in rows_permutations:
             for columns in columns_permutations:
-                print(rows, columns)
                 minor = A.copy()
                 minor = np.delete(minor, rows, 0)
                 minor = np.delete(minor, columns, 1)
