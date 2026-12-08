@@ -4,7 +4,7 @@ from collections.abc import Collection
 import numpy as np
 
 from .base import add, mult
-from .convention import ZERO
+from .convention import HARD_EXTREME_COMPARISON, ZERO
 from .domain import validate_domain
 from .matrices import add_matrices
 
@@ -57,7 +57,7 @@ def line_segment(start_point : Collection, end_point : Collection, sort=True, un
     y = np.array(end_point)
     result = []
     for i in range(len(x)):
-        if y[i] >= x[i]:
+        if not HARD_EXTREME_COMPARISON(y[i], x[i]):
             result.append(add_matrices((y[i] - x[i]) + x, y))
         else:
             result.append(add_matrices((x[i] - y[i]) + y, x))

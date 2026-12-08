@@ -13,13 +13,18 @@ There are a few suggestions when it comes to contributing code to the library. A
 ### Architecture
 The library's architecture is simple and does not need unnecessary complication. The code in `src/mplusa/` directory should be applicable to both tropical and artic algebra, while the code applicable to only one of these should go into `src/mplusa/minplus` or `src/mplusa/maxplus` respectively. This structure may change in the future due to applicability of metaprogramming in tropical-arctic division but currently it should be followed.
 
+As of version 0.0.6, the architecture used in the code is convention-agnostic, meaning that the code is shared between the two algebras without any changes. The differences between the two conventions are applied via local constants. It is preferred to keep it this way for the time being but code written without using them is also acceptable in the review process.
+
 When contributing code that is defined only for one of the algebras, it is appreciated if the reason for it is provided.
 
 ### Code style
 The code style should follow the `PEP 8` standard. This is not a requirement but a suggestion. It is appreciated if the code has docstrings.
 
+### Testing
+As of version 0.0.6, the library has limited unit tests. Before creating a pull request, it is advised to modify them to include the new functionalities and then run them via `pytest`. This process will be semi-automated in the future as the library will be growing.
+
 ### Creating a pull request
-The pull request should contain a list with a brief description of changes to the library. The person assigned to it should be the main author of the library. If it's possible, one should provide sources which will allow for easier confirmation of the code's correctness. The branch to which the code will be merged should be the branch named after the future version of the library (currently it will be `0_0_6`) and the source branch should be deleted after the merge.
+The pull request should contain a list with a brief description of changes to the library. The person assigned to it should be the main author of the library. If it's possible, one should provide sources which will allow for easier confirmation of the code's correctness. The branch to which the code will be merged should be the branch named after the future version of the library (currently it will be `0_0_7`) and the source branch should be deleted after the merge.
 
 ## Attribution
 All people who will contribute a significant new part to the library and will express the desire to be included, will be noted as co-authors in the project's details.
