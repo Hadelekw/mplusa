@@ -1,15 +1,34 @@
-import numpy as np
-
 import math
 from collections.abc import Collection
 
+import numpy as np
+
+from .base import add, mult
+from .convention import HARD_EXTREME_COMPARISON, ZERO
 from .domain import validate_domain
-from .maxplus import add, mult, add_matrices
+from .matrices import add_matrices
 
 
 def project_point(point : tuple) -> tuple:
+    """
+    Projects a tropical point onto R^n.
+    """
     validate_domain(point)
-    return tuple((point[i] - point[0]) for i in range(1, len(point)))
+    return tuple(point[i] - point[0] for i in range(1, len(point)))
+
+
+def sym_dist(point: tuple, other_point : tuple) -> float:
+    """
+    Calculates the symmetric tropical distance between two points.
+    """
+    return max(*[point[i] - other_point[i] for i in range(len(point))]) - add(*[point[i] - other_point[i] for i in range(len(point))])
+
+
+def asym_dist(point : tuple, other_point : tuple) -> float:
+    """
+    Calculates the asymmetric tropical distance between two points.
+    """
+    return mult(*[other_point[i] - point[i] for i in range(len(point))]) - len(point) * min(*[other_point[i] - point[i] for i in range(len(point))])
 
 
 def point_type(point : Collection, vertices : Collection, indexing_start : int = 0) -> Collection:
@@ -38,7 +57,7 @@ def line_segment(start_point : Collection, end_point : Collection, sort=True, un
     y = np.array(end_point)
     result = []
     for i in range(len(x)):
-        if y[i] <= x[i]:
+        if not HARD_EXTREME_COMPARISON(y[i], x[i]):
             result.append(add_matrices((y[i] - x[i]) + x, y))
         else:
             result.append(add_matrices((x[i] - y[i]) + y, x))
@@ -79,7 +98,7 @@ class ConvexCone:
     def get_point(self, constants : Collection[float|int]) -> np.ndarray:
         if len(constants) != self.vector_count:
             raise ValueError('The number of constants not equal the number of generators of the cone.')
-        result = np.array([-math.inf for _ in range(self.dimensions)])
+        result = np.array([ZERO for _ in range(self.dimensions)])
         for constant, vector in zip(constants, self.vectors):
             result = add_matrices(result, vector + constant)  # Addition here is tropical multiplication
         return result
@@ -179,10 +198,7 @@ class AbstractPolytope:
         for t in T:
             union.extend(t)
         union = list(set(union))
-        if len(union) >= self.dimension:
-            return True
-        else:
-            return False
+        return len(union) >= self.dimension
 
     def get_apices(self) -> list:
         """ Returns an array of apices corresponding to the polynomial-defining half-spaces. """
